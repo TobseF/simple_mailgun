@@ -1,6 +1,6 @@
 # Mail-Bot API – .htaccess
 
-# Schütze sensible Dateien vor direktem HTTP-Zugriff
+# Protect sensitive files from direct HTTP access
 <Files "mail.properties">
     Require all denied
 </Files>
@@ -9,9 +9,9 @@
     Require all denied
 </Files>
 
-# Saubere URLs via ErrorDocument-Trick (kein mod_rewrite nötig):
-# Apache wirft 404 für /send, /send-text/... → wir fangen sie in index.php ab
+# Clean URLs via the ErrorDocument trick (no mod_rewrite needed):
+# Apache throws a 404 for /send, /send-text/... → we catch them in index.php
 ErrorDocument 404 /index.php
 
-# Authorization-Header an PHP weitergeben
+# Pass the Authorization header through to PHP
 SetEnvIf Authorization "(.+)" HTTP_AUTHORIZATION=$1

@@ -1,20 +1,20 @@
 <?php
 /**
- * Mail-Bot – Plain-Text-Endpunkt
+ * Mail-Bot – Plain Text Endpoint
  *
  * POST /send-text/{to}
  * POST /send-text/{to}/{subject}
  *
- * Pfad-Parameter:
- *   {to}      - "mel", "tobse" oder "mel,tobse"
- *   {subject} - Optional, Standard: "Nachricht vom Mail-Bot"
+ * Path parameters:
+ *   {to}      - "alex", "tobse", or "alex,tobse"
+ *   {subject} - Optional, default: "Message from Mail-Bot"
  *
- * Request-Body:
- *   Raw Plain Text (Content-Type beliebig, wird direkt als Textinhalt verwendet)
+ * Request body:
+ *   Raw plain text (any Content-Type; used directly as the message body)
  *
- * Beispiel:
- *   curl -X POST https://server/send-text/tobse/Hallo \
- *        --data-raw "Das ist mein Nachrichtentext."
+ * Example:
+ *   curl -X POST https://server/send-text/tobse/Hello \
+ *        --data-raw "This is my message text."
  */
 
 declare(strict_types=1);
@@ -25,27 +25,27 @@ header('Content-Type: application/json; charset=utf-8');
 
 requireApiKey();
 
-// ── Pfad auslesen ─────────────────────────────────────────────────────────
-// PATH_INFO: /tobse  oder  /tobse/Mein%20Betreff
+// ── Read path ─────────────────────────────────────────────────────────────
+// PATH_INFO: /tobse  or  /tobse/My%20Subject
 $pathInfo = trim($_SERVER['PATH_INFO'] ?? '', '/');
 $segments = $pathInfo !== '' ? explode('/', $pathInfo, 2) : [];
 
-$to      = urldecode($segments[0] ?? '');
-$subject = urldecode($segments[1] ?? 'Nachricht vom Mail-Bot');
-$text    = file_get_contents('php://input');
+$to = urldecode($segments[0] ?? '');
+$subject = urldecode($segments[1] ?? 'Message from Mail-Bot');
+$text = file_get_contents('php://input');
 
-// ── Validierung ───────────────────────────────────────────────────────────
+// ── Validation ────────────────────────────────────────────────────────────
 if (empty($to)) {
     http_response_code(400);
-    echo json_encode(['success' => false, 'error' => 'Empfänger fehlt. Verwendung: POST /send-text/{to}/{subject}']);
+    echo json_encode(['success' => false, 'error' => 'Recipient missing. Usage: POST /send-text/{to}/{subject}']);
     exit;
 }
 
 if (trim($text) === '') {
     http_response_code(400);
-    echo json_encode(['success' => false, 'error' => 'Body ist leer – bitte Plain-Text als Request-Body senden.']);
+    echo json_encode(['success' => false, 'error' => 'Body is empty – please send plain text as the request body.']);
     exit;
 }
 
-// ── Senden ────────────────────────────────────────────────────────────────
+// ── Send ──────────────────────────────────────────────────────────────────
 sendAndRespond(to: $to, subject: $subject, text: $text, html: null);

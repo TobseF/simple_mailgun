@@ -1,20 +1,20 @@
 <?php
 /**
- * Mail-Bot – HTML-Endpunkt
+ * Mail-Bot – HTML Endpoint
  *
  * POST /send-html/{to}
  * POST /send-html/{to}/{subject}
  *
- * Pfad-Parameter:
- *   {to}      - "mel", "tobse" oder "mel,tobse"
- *   {subject} - Optional, Standard: "Nachricht vom Mail-Bot"
+ * Path parameters:
+ *   {to}      - "alex", "tobse", or "alex,tobse"
+ *   {subject} - Optional, default: "Message from Mail-Bot"
  *
- * Request-Body:
- *   Raw HTML (Content-Type beliebig, wird direkt als HTML-Inhalt verwendet)
+ * Request body:
+ *   Raw HTML (any Content-Type; used directly as the HTML body)
  *
- * Beispiel:
- *   curl -X POST https://server/send-html/mel,tobse/Einladung \
- *        --data-raw "<h1>Hallo!</h1><p>Das ist eine HTML-Mail.</p>"
+ * Example:
+ *   curl -X POST https://server/send-html/alex,tobse/Invitation \
+ *        --data-raw "<h1>Hello!</h1><p>This is an HTML email.</p>"
  */
 
 declare(strict_types=1);
@@ -25,26 +25,26 @@ header('Content-Type: application/json; charset=utf-8');
 
 requireApiKey();
 
-// ── Pfad auslesen ─────────────────────────────────────────────────────────
+// ── Read path ─────────────────────────────────────────────────────────────
 $pathInfo = trim($_SERVER['PATH_INFO'] ?? '', '/');
 $segments = $pathInfo !== '' ? explode('/', $pathInfo, 2) : [];
 
-$to      = urldecode($segments[0] ?? '');
-$subject = urldecode($segments[1] ?? 'Nachricht vom Mail-Bot');
-$html    = file_get_contents('php://input');
+$to = urldecode($segments[0] ?? '');
+$subject = urldecode($segments[1] ?? 'Message from Mail-Bot');
+$html = file_get_contents('php://input');
 
-// ── Validierung ───────────────────────────────────────────────────────────
+// ── Validation ────────────────────────────────────────────────────────────
 if (empty($to)) {
     http_response_code(400);
-    echo json_encode(['success' => false, 'error' => 'Empfänger fehlt. Verwendung: POST /send-html/{to}/{subject}']);
+    echo json_encode(['success' => false, 'error' => 'Recipient missing. Usage: POST /send-html/{to}/{subject}']);
     exit;
 }
 
 if (trim($html) === '') {
     http_response_code(400);
-    echo json_encode(['success' => false, 'error' => 'Body ist leer – bitte HTML als Request-Body senden.']);
+    echo json_encode(['success' => false, 'error' => 'Body is empty – please send HTML as the request body.']);
     exit;
 }
 
-// ── Senden ────────────────────────────────────────────────────────────────
+// ── Send ──────────────────────────────────────────────────────────────────
 sendAndRespond(to: $to, subject: $subject, text: null, html: $html);

@@ -1,46 +1,46 @@
 <?php
 /**
- * Mail-Bot – Gemeinsame Hilfsfunktionen
- * Wird von send.php, send-text.php und send-html.php eingebunden.
+ * Mail-Bot – Shared Helper Functions
+ * Included by send.php, send-text.php, and send-html.php.
  */
 
 declare(strict_types=1);
 
-// ── Konfiguration laden ────────────────────────────────────────────────────
+// ── Load Configuration ─────────────────────────────────────────────────────
 
 $propertiesFile = __DIR__ . '/mail.properties';
 
 if (!file_exists($propertiesFile)) {
     http_response_code(500);
-    echo json_encode(['success' => false, 'error' => 'Konfigurationsdatei nicht gefunden.']);
+    echo json_encode(['success' => false, 'error' => 'Configuration file not found.']);
     exit;
 }
 
 $_config = parseProperties($propertiesFile);
 
-define('SMTP_HOST',     $_config['smtp_host']       ?? '');
-define('SMTP_PORT',     (int)($_config['smtp_port'] ?? 587));
-define('SMTP_USER',     $_config['smtp_user']       ?? '');
-define('SMTP_PASSWORD', $_config['smtp_password']   ?? '');
+define('SMTP_HOST', $_config['smtp_host'] ?? '');
+define('SMTP_PORT', (int) ($_config['smtp_port'] ?? 587));
+define('SMTP_USER', $_config['smtp_user'] ?? '');
+define('SMTP_PASSWORD', $_config['smtp_password'] ?? '');
 
 define('RECIPIENTS', [
-    'mel'   => $_config['recipient_mel']   ?? '',
+    'alex' => $_config['recipient_alex'] ?? '',
     'tobse' => $_config['recipient_tobse'] ?? '',
 ]);
 
 define('API_KEY_HASH', $_config['api_key_hash'] ?? '');
 
 // ═══════════════════════════════════════════════════════════════════════════
-// Hilfsfunktionen
+// Helper Functions
 // ═══════════════════════════════════════════════════════════════════════════
 
 /**
- * Prüft den API-Key und beendet die Anfrage mit 401, wenn er ungültig ist.
+ * Validates the API key and terminates the request with 401 if it is invalid.
  *
- * Der Key wird als SHA-256-Hash verglichen (timing-sicher via hash_equals).
- * Übergabe per:
- *   - GET/POST-Parameter: ?key=...
- *   - HTTP-Header:        X-API-Key: ...
+ * The key is compared as a SHA-256 hash (timing-safe via hash_equals).
+ * Passed via:
+ *   - GET/POST parameter: ?key=...
+ *   - HTTP header:        X-API-Key: ...
  */
 function requireApiKey(): void
 {
@@ -48,11 +48,11 @@ function requireApiKey(): void
 
     if ($storedHash === '' || $storedHash === 'HASH_HIER_EINTRAGEN') {
         http_response_code(500);
-        echo json_encode(['success' => false, 'error' => 'API-Key ist serverseitig nicht konfiguriert.']);
+        echo json_encode(['success' => false, 'error' => 'API key is not configured on the server.']);
         exit;
     }
 
-    // Key aus Header oder Query-Parameter lesen
+    // Read the key from header or query parameter
     $provided = $_SERVER['HTTP_X_API_KEY']
         ?? $_GET['key']
         ?? $_POST['key']
@@ -60,7 +60,7 @@ function requireApiKey(): void
 
     if ($provided === null || $provided === '') {
         http_response_code(401);
-        echo json_encode(['success' => false, 'error' => 'API-Key fehlt. Bitte per Header X-API-Key oder Parameter ?key= übergeben.']);
+        echo json_encode(['success' => false, 'error' => 'API key missing. Please provide it via the X-API-Key header or the ?key= parameter.']);
         exit;
     }
 
@@ -68,64 +68,64 @@ function requireApiKey(): void
 
     if (!hash_equals($storedHash, $providedHash)) {
         http_response_code(403);
-        echo json_encode(['success' => false, 'error' => 'Ungültiger API-Key.']);
+        echo json_encode(['success' => false, 'error' => 'Invalid API key.']);
         exit;
     }
 }
 
 /**
- * Löst Empfänger-Shortcodes auf, sendet Mails und gibt eine JSON-Antwort aus.
+ * Resolves recipient shortcodes, sends emails, and outputs a JSON response.
  */
 function sendAndRespond(string $to, string $subject, ?string $text, ?string $html): void
 {
     if (empty($to)) {
         http_response_code(400);
-        echo json_encode(['success' => false, 'error' => 'Parameter "to" fehlt. Erlaubt: mel, tobse, mel,tobse']);
+        echo json_encode(['success' => false, 'error' => 'Parameter "to" is missing. Allowed values: alex, tobse, alex,tobse']);
         exit;
     }
 
     if ($text === null && $html === null) {
         http_response_code(400);
-        echo json_encode(['success' => false, 'error' => 'Weder Text noch HTML-Inhalt angegeben.']);
+        echo json_encode(['success' => false, 'error' => 'Neither text nor HTML content was provided.']);
         exit;
     }
 
-    // Empfänger auflösen
-    $targets  = array_map('trim', explode(',', $to));
+    // Resolve recipients
+    $targets = array_map('trim', explode(',', $to));
     $resolved = [];
 
     foreach ($targets as $target) {
         $target = strtolower($target);
-        $all    = RECIPIENTS;
+        $all = RECIPIENTS;
 
         if (!array_key_exists($target, $all)) {
             http_response_code(400);
-            echo json_encode(['success' => false, 'error' => "Unbekannter Empfänger: \"$target\". Erlaubt: mel, tobse"]);
+            echo json_encode(['success' => false, 'error' => "Unknown recipient: \"$target\". Allowed: alex, tobse"]);
             exit;
         }
         if (empty($all[$target])) {
             http_response_code(500);
-            echo json_encode(['success' => false, 'error' => "E-Mail-Adresse für \"$target\" ist nicht konfiguriert."]);
+            echo json_encode(['success' => false, 'error' => "Email address for \"$target\" is not configured."]);
             exit;
         }
         $resolved[$target] = $all[$target];
     }
 
-    // Senden
+    // Send
     $errors = [];
-    $sent   = [];
+    $sent = [];
 
     foreach ($resolved as $name => $address) {
         $result = sendMail(
-            smtpHost:     SMTP_HOST,
-            smtpPort:     SMTP_PORT,
-            smtpUser:     SMTP_USER,
+            smtpHost: SMTP_HOST,
+            smtpPort: SMTP_PORT,
+            smtpUser: SMTP_USER,
             smtpPassword: SMTP_PASSWORD,
-            from:         SMTP_USER,
-            to:           $address,
-            subject:      $subject,
-            text:         $text,
-            html:         $html
+            from: SMTP_USER,
+            to: $address,
+            subject: $subject,
+            text: $text,
+            html: $html
         );
 
         if ($result === true) {
@@ -135,31 +135,31 @@ function sendAndRespond(string $to, string $subject, ?string $text, ?string $htm
         }
     }
 
-    // Antwort
+    // Response
     if (empty($errors)) {
         echo json_encode([
             'success' => true,
             'sent_to' => $sent,
-            'message' => 'Mail(s) erfolgreich gesendet.'
+            'message' => 'Mail(s) sent successfully.'
         ]);
     } else {
         http_response_code(500);
         echo json_encode([
             'success' => false,
             'sent_to' => $sent,
-            'errors'  => $errors,
-            'message' => 'Beim Senden sind Fehler aufgetreten.'
+            'errors' => $errors,
+            'message' => 'Errors occurred while sending.'
         ]);
     }
 }
 
 /**
- * Parst eine einfache .properties-Datei (key=value, # Kommentare).
+ * Parses a simple .properties file (key=value, # comments).
  */
 function parseProperties(string $file): array
 {
     $result = [];
-    $lines  = file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    $lines = file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
 
     foreach ($lines as $line) {
         $line = trim($line);
@@ -170,8 +170,8 @@ function parseProperties(string $file): array
         if ($pos === false) {
             continue;
         }
-        $key          = trim(substr($line, 0, $pos));
-        $value        = trim(substr($line, $pos + 1));
+        $key = trim(substr($line, 0, $pos));
+        $value = trim(substr($line, $pos + 1));
         $result[$key] = $value;
     }
 
@@ -179,25 +179,25 @@ function parseProperties(string $file): array
 }
 
 /**
- * Sendet eine E-Mail per SMTP mit STARTTLS.
+ * Sends an email via SMTP with STARTTLS.
  *
- * @return true|string  true bei Erfolg, Fehlermeldung als String bei Fehler
+ * @return true|string  true on success, error message as string on failure
  */
 function sendMail(
-    string  $smtpHost,
-    int     $smtpPort,
-    string  $smtpUser,
-    string  $smtpPassword,
-    string  $from,
-    string  $to,
-    string  $subject,
+    string $smtpHost,
+    int $smtpPort,
+    string $smtpUser,
+    string $smtpPassword,
+    string $from,
+    string $to,
+    string $subject,
     ?string $text,
     ?string $html
 ): true|string {
 
     $socket = @fsockopen($smtpHost, $smtpPort, $errno, $errstr, 10);
     if (!$socket) {
-        return "Verbindung fehlgeschlagen ($errno): $errstr";
+        return "Connection failed ($errno): $errstr";
     }
 
     $read = fn() => fgets($socket, 512);
@@ -216,12 +216,12 @@ function sendMail(
     $resp = $send("STARTTLS");
     if (!str_starts_with($resp, '220')) {
         fclose($socket);
-        return "STARTTLS fehlgeschlagen: $resp";
+        return "STARTTLS failed: $resp";
     }
 
     if (!stream_socket_enable_crypto($socket, true, STREAM_CRYPTO_METHOD_TLS_CLIENT)) {
         fclose($socket);
-        return 'TLS-Handshake fehlgeschlagen.';
+        return 'TLS handshake failed.';
     }
 
     $resp = $send("EHLO localhost");
@@ -232,31 +232,31 @@ function sendMail(
     $resp = $send("AUTH LOGIN");
     if (!str_starts_with($resp, '334')) {
         fclose($socket);
-        return "AUTH LOGIN fehlgeschlagen: $resp";
+        return "AUTH LOGIN failed: $resp";
     }
 
     $resp = $send(base64_encode($smtpUser));
     if (!str_starts_with($resp, '334')) {
         fclose($socket);
-        return "Benutzername abgelehnt: $resp";
+        return "Username rejected: $resp";
     }
 
     $resp = $send(base64_encode($smtpPassword));
     if (!str_starts_with($resp, '235')) {
         fclose($socket);
-        return "Authentifizierung fehlgeschlagen: $resp";
+        return "Authentication failed: $resp";
     }
 
     $send("MAIL FROM:<$from>");
     $send("RCPT TO:<$to>");
     $send("DATA");
 
-    $boundary       = 'boundary_' . md5(uniqid('', true));
-    $date           = date('r');
+    $boundary = 'boundary_' . md5(uniqid('', true));
+    $date = date('r');
     $encodedSubject = '=?UTF-8?B?' . base64_encode($subject) . '?=';
 
     if ($html !== null && $text !== null) {
-        $body  = "Date: $date\r\nFrom: Mail-Bot <$from>\r\nTo: $to\r\nSubject: $encodedSubject\r\n";
+        $body = "Date: $date\r\nFrom: Mail-Bot <$from>\r\nTo: $to\r\nSubject: $encodedSubject\r\n";
         $body .= "MIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"$boundary\"\r\n\r\n";
         $body .= "--$boundary\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n";
         $body .= chunk_split(base64_encode($text)) . "\r\n";
@@ -264,11 +264,11 @@ function sendMail(
         $body .= chunk_split(base64_encode($html)) . "\r\n";
         $body .= "--$boundary--\r\n";
     } elseif ($html !== null) {
-        $body  = "Date: $date\r\nFrom: Mail-Bot <$from>\r\nTo: $to\r\nSubject: $encodedSubject\r\n";
+        $body = "Date: $date\r\nFrom: Mail-Bot <$from>\r\nTo: $to\r\nSubject: $encodedSubject\r\n";
         $body .= "MIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n";
         $body .= chunk_split(base64_encode($html)) . "\r\n";
     } else {
-        $body  = "Date: $date\r\nFrom: Mail-Bot <$from>\r\nTo: $to\r\nSubject: $encodedSubject\r\n";
+        $body = "Date: $date\r\nFrom: Mail-Bot <$from>\r\nTo: $to\r\nSubject: $encodedSubject\r\n";
         $body .= "MIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n";
         $body .= chunk_split(base64_encode($text)) . "\r\n";
     }
@@ -280,7 +280,7 @@ function sendMail(
     fclose($socket);
 
     if (!str_starts_with($resp, '250')) {
-        return "Mail-Übergabe fehlgeschlagen: $resp";
+        return "Mail delivery failed: $resp";
     }
 
     return true;

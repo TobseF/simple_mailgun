@@ -1,159 +1,161 @@
-# Mail-Bot API
+# 📧 Simple Mailgun Email API
 
-REST-Endpunkt zum Versenden von E-Mails an vordefinierte Empfänger.
+REST endpoint for sending emails to predefined recipients.
 
-## Konfiguration
+| 🇩🇪 German version available on branch [german](https://github.com/TobseF/simple_mailgun/tree/german)
 
-`mail.properties` anpassen:
+## Configuration
+
+Edit `mail.properties`:
 
 ```properties
-# API-Key-Absicherung (SHA-256-Hash des echten Keys)
-api_key_hash=HASH_HIER_EINTRAGEN
+# API key security (SHA-256 hash of the actual key)
+api_key_hash=ENTER_HASH_HERE
 
 smtp_host=mail.hosting.de
 smtp_port=587
 smtp_user=bot@tobse.eu
-smtp_password=DEIN_PASSWORT
+smtp_password=YOUR_PASSWORD
 
-recipient_mel=mel@example.com
+recipient_alex=alex@example.com
 recipient_tobse=tobse@tobse.eu
 ```
 
-### API-Key einrichten
+### Setting Up the API Key
 
-1. Einen Key wählen, z. B. `meinGeheimesPasswort42`
-2. SHA-256-Hash erzeugen:
+1. Choose a key, e.g. `mySecretPassword42`
+2. Generate the SHA-256 hash:
    ```bash
    # Linux/macOS
-   echo -n "meinGeheimesPasswort42" | sha256sum
+   echo -n "mySecretPassword42" | sha256sum
 
-   # PHP (einmalig ausführen)
-   php -r "echo hash('sha256', 'meinGeheimesPasswort42');"
+   # PHP (run once)
+   php -r "echo hash('sha256', 'mySecretPassword42');"
    ```
-3. Den Hash in `mail.properties` bei `api_key_hash=` eintragen
+3. Enter the hash in `mail.properties` under `api_key_hash=`
 
-### API-Key übergeben
+### Passing the API Key
 
-Der Key kann auf zwei Arten übergeben werden (Header hat Vorrang):
+The key can be passed in two ways (header takes precedence):
 
-| Methode | Beispiel |
+| Method | Example |
 |---|---|
-| HTTP-Header | `X-API-Key: meinGeheimesPasswort42` |
-| Query-Parameter | `?key=meinGeheimesPasswort42` |
+| HTTP Header | `X-API-Key: mySecretPassword42` |
+| Query Parameter | `?key=mySecretPassword42` |
 
 ---
 
-## Endpunkte
+## Endpoints
 
-### 1. `GET /send` – alle Parameter per Query-String
+### 1. `GET /send` – all parameters via query string
 
 ```
 GET /send?to={to}&text={text}
-GET /send?to={to}&html={html}&subject={betreff}
+GET /send?to={to}&html={html}&subject={subject}
 ```
 
-| Parameter | Pflicht | Beschreibung |
-|-----------|---------|--------------|
-| `to`      | ✅      | `mel`, `tobse` oder `mel,tobse` |
-| `subject` | ❌      | Betreff (Standard: "Nachricht vom Mail-Bot") |
-| `text`    | ✅*     | Plain-Text-Inhalt |
-| `html`    | ✅*     | HTML-Inhalt |
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `to`      | ✅       | `alex`, `tobse`, or `alex,tobse` |
+| `subject` | ❌       | Email subject (default: "Message from Mail-Bot") |
+| `text`    | ✅*      | Plain text body |
+| `html`    | ✅*      | HTML body |
 
-*Mindestens `text` oder `html` muss angegeben werden.
+*At least `text` or `html` must be provided.
 
 ```bash
-curl "https://server/send?to=tobse&text=Hallo+Welt"
-curl "https://server/send?to=mel,tobse&html=<b>Hi</b>&subject=Test"
+curl "https://server/send?to=tobse&text=Hello+World"
+curl "https://server/send?to=alex,tobse&html=<b>Hi</b>&subject=Test"
 ```
 
 ---
 
 ### 2. `POST /send-text/{to}[/{subject}]` – Plain Text
 
-Parameter `to` und `subject` per Pfad, der Nachrichtentext direkt als Request-Body.
+`to` and `subject` are path parameters; the message text is sent directly as the request body.
 
 ```
 POST /send-text/tobse
-POST /send-text/mel,tobse/Mein Betreff
+POST /send-text/alex,tobse/My Subject
 ```
 
 ```bash
-# Einfacher Text
+# Simple text
 curl -X POST https://server/send-text/tobse \
-     --data-raw "Hallo Tobse! Hier ist deine Nachricht mit äöü."
+     --data-raw "Hello Tobse! Here is your message."
 
-# Mit Betreff (URL-encoded im Pfad)
-curl -X POST https://server/send-text/tobse/Wichtige%20Info \
-     --data-raw "Der Inhalt muss nicht encoded werden."
+# With subject (URL-encoded in the path)
+curl -X POST https://server/send-text/tobse/Important%20Info \
+     --data-raw "The body does not need to be encoded."
 
-# An beide
-curl -X POST https://server/send-text/mel,tobse/Einladung \
-     --data-raw "Ihr seid beide eingeladen!"
+# To both recipients
+curl -X POST https://server/send-text/alex,tobse/Invitation \
+     --data-raw "You are both invited!"
 ```
 
 ---
 
 ### 3. `POST /send-html/{to}[/{subject}]` – HTML
 
-Parameter `to` und `subject` per Pfad, HTML direkt als Request-Body.
+`to` and `subject` are path parameters; HTML is sent directly as the request body.
 
 ```
-POST /send-html/mel
-POST /send-html/mel,tobse/Newsletter
+POST /send-html/alex
+POST /send-html/alex,tobse/Newsletter
 ```
 
 ```bash
-# Einfaches HTML
-curl -X POST https://server/send-html/mel \
-     --data-raw "<h1>Hallo Mel!</h1><p>Das ist eine <strong>HTML</strong>-Mail.</p>"
+# Simple HTML
+curl -X POST https://server/send-html/alex \
+     --data-raw "<h1>Hello alex!</h1><p>This is an <strong>HTML</strong> email.</p>"
 
-# Mit Betreff
-curl -X POST https://server/send-html/tobse/Einladung \
-     --data-raw "<h2>Party!</h2><p>Komm vorbei 🎉</p>"
+# With subject
+curl -X POST https://server/send-html/tobse/Invitation \
+     --data-raw "<h2>Party!</h2><p>Come on over 🎉</p>"
 
-# An beide mit Betreff
-curl -X POST https://server/send-html/mel,tobse/Newsletter \
-     --data-raw "<p>Neuigkeiten für euch beide.</p>"
+# To both with subject
+curl -X POST https://server/send-html/alex,tobse/Newsletter \
+     --data-raw "<p>News for both of you.</p>"
 ```
 
 ---
 
-## Antwort
+## Response
 
-**Erfolg (200):**
+**Success (200):**
 ```json
 {
   "success": true,
   "sent_to": ["tobse"],
-  "message": "Mail(s) erfolgreich gesendet."
+  "message": "Mail(s) sent successfully."
 }
 ```
 
-**Fehler (400/500):**
+**Error (400/500):**
 ```json
 {
   "success": false,
-  "error": "Fehlermeldung"
+  "error": "Error message"
 }
 ```
 
 ---
 
-## Dateistruktur
+## File Structure
 
 ```
 mail-bot-api/
-├── send.php          ← GET-Endpunkt (Query-Parameter)
-├── send-text.php     ← POST-Endpunkt Plain Text (Pfad-Parameter + Raw Body)
-├── send-html.php     ← POST-Endpunkt HTML       (Pfad-Parameter + Raw Body)
-├── mail-helper.php   ← Gemeinsame SMTP-Logik (kein direkter HTTP-Zugriff)
-├── mail.properties   ← Zugangsdaten            (kein direkter HTTP-Zugriff)
-├── .htaccess         ← URL-Rewriting + Schutz
+├── send.php          ← GET endpoint (query parameters)
+├── send-text.php     ← POST endpoint plain text (path parameters + raw body)
+├── send-html.php     ← POST endpoint HTML       (path parameters + raw body)
+├── mail-helper.php   ← Shared SMTP logic (no direct HTTP access)
+├── mail.properties   ← Credentials            (no direct HTTP access)
+├── .htaccess         ← URL rewriting + access protection
 └── README.md
 ```
 
-## Sicherheit
+## Security
 
-- `mail.properties` und `mail-helper.php` sind durch `.htaccess` geschützt.
-- Endpunkt sollte nur über HTTPS erreichbar sein.
-- Optional: IP-Whitelist oder statisches API-Token ergänzen.
+- `mail.properties` and `mail-helper.php` are protected via `.htaccess`.
+- The endpoint should only be accessible over HTTPS.
+- Optional: add an IP allowlist or a static API token.

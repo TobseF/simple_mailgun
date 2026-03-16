@@ -1,18 +1,18 @@
 <?php
 /**
- * Mail-Bot – GET-Endpunkt (alle Parameter per Query-String)
+ * Mail-Bot – GET Endpoint (all parameters via query string)
  *
  * GET /send?to={to}&text={text}
- * GET /send?to={to}&html={html}&subject={betreff}
+ * GET /send?to={to}&html={html}&subject={subject}
  *
- * Parameter:
- *   to      - Pflicht: "mel", "tobse" oder "mel,tobse"
- *   subject - Optional: Betreff (Standard: "Nachricht vom Mail-Bot")
- *   text    - Plain-Text-Inhalt
- *   html    - HTML-Inhalt (alternativ oder zusätzlich zu text)
+ * Parameters:
+ *   to      - Required: "alex", "tobse", or "alex,tobse"
+ *   subject - Optional: email subject (default: "Message from Mail-Bot")
+ *   text    - Plain text body
+ *   html    - HTML body (alternative to or combined with text)
  *
- * Beispiel:
- *   curl "https://server/send?to=tobse&text=Hallo+Welt"
+ * Example:
+ *   curl "https://server/send?to=tobse&text=Hello+World"
  */
 
 declare(strict_types=1);
@@ -23,9 +23,9 @@ header('Content-Type: application/json; charset=utf-8');
 
 requireApiKey();
 
-$to      = trim($_GET['to']      ?? '');
-$subject = trim($_GET['subject'] ?? 'Nachricht vom Mail-Bot');
-$text    = isset($_GET['text'])   ? $_GET['text']   : null;
-$html    = isset($_GET['html'])   ? $_GET['html']   : null;
+$to = trim($_GET['to'] ?? '');
+$subject = trim($_GET['subject'] ?? 'Message from Mail-Bot');
+$text = isset($_GET['text']) ? $_GET['text'] : null;
+$html = isset($_GET['html']) ? $_GET['html'] : null;
 
 sendAndRespond(to: $to, subject: $subject, text: $text, html: $html);
