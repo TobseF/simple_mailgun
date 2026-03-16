@@ -1,0 +1,18 @@
+# Schütze sensible Dateien vor direktem HTTP-Zugriff
+<Files "mail.properties">
+    Order allow,deny
+    Deny from all
+</Files>
+
+<Files "mail-helper.php">
+    Order allow,deny
+    Deny from all
+</Files>
+
+# Saubere URLs: /send-text/{to}/{subject} → send-text.php mit PATH_INFO
+Options +FollowSymLinks
+RewriteEngine On
+
+RewriteRule ^send-text(/.*)?$ send-text.php$1 [L,QSA]
+RewriteRule ^send-html(/.*)?$ send-html.php$1 [L,QSA]
+RewriteRule ^send$             send.php        [L,QSA]
